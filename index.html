@@ -1,0 +1,1725 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>Texel — GLB Texture Editor</title>
+    <style>
+      :root {
+        --ink: #192335;
+        --gray: #5c6a81;
+        --line: #dde3ed;
+        --blue: #3059de;
+        --pale: #edf2ff;
+        --paper: #f6f8fc;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+        color: var(--ink);
+        background: var(--paper);
+        font:
+          14px/1.6 'Segoe UI',
+          'Hiragino Sans',
+          'Yu Gothic UI',
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        justify-content: center;
+        border: 1px solid var(--line);
+        background: #fff;
+        border-radius: 9px;
+        cursor: pointer;
+        padding: 9px 16px;
+        font-weight: 600;
+        transition:
+          background 0.16s,
+          border-color 0.16s;
+      }
+      button:hover {
+        border-color: #a8b9eb;
+        background: #f3f6ff;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #7596ff;
+        outline-offset: 2px;
+      }
+      .primary {
+        background: var(--blue);
+        color: white;
+        border-color: transparent;
+        box-shadow: 0 3px 6px #203bb21c;
+      }
+      .primary:hover {
+        background: #2445b7;
+      }
+      .plain {
+        background: none;
+        border-color: transparent;
+        box-shadow: none;
+        color: var(--gray);
+        padding: 7px 10px;
+      }
+      svg {
+        width: 19px;
+        height: 19px;
+        flex-shrink: 0;
+        stroke: currentColor;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        stroke-width: 1.75;
+        fill: none;
+      }
+      header,
+      .row,
+      .brand,
+      .status,
+      .steps,
+      .step,
+      .actions,
+      .tools {
+        display: flex;
+        align-items: center;
+      }
+      header {
+        height: 74px;
+        background: white;
+        border-bottom: 1px solid var(--line);
+        padding: 0 4%;
+        justify-content: space-between;
+      }
+      .brand {
+        gap: 11px;
+        font-size: 25px;
+        letter-spacing: -1px;
+        font-weight: 750;
+      }
+      .brand svg {
+        width: 34px;
+        height: 34px;
+        color: var(--blue);
+      }
+      .brand small {
+        font:
+          500 14px 'Segoe UI',
+          sans-serif;
+        color: var(--gray);
+        letter-spacing: 0.2px;
+        border-left: 1px solid var(--line);
+        padding-left: 16px;
+        margin-left: 5px;
+      }
+      .status {
+        gap: 7px;
+        font-size: 13px;
+        color: #49766d;
+        margin-right: 22px;
+      }
+      .status svg {
+        width: 16px;
+      }
+      #home {
+        max-width: 1170px;
+        margin: 0 auto;
+        padding: clamp(36px, 9vh, 108px) 36px 40px;
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.03fr 1fr;
+        align-items: center;
+        gap: 5%;
+      }
+      .kicker {
+        color: var(--blue);
+        font:
+          700 12px/1.4 Consolas,
+          monospace;
+        letter-spacing: 2px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .kicker:before {
+        content: '';
+        width: 26px;
+        height: 2px;
+        background: currentColor;
+      }
+      h1 {
+        font-size: clamp(29px, 3.1vw, 42px);
+        line-height: 1.36;
+        letter-spacing: -1.7px;
+        margin: 16px 0 14px;
+      }
+      p {
+        margin: 0;
+        color: var(--gray);
+      }
+      .lead {
+        font-size: 16px;
+        line-height: 1.9;
+      }
+      .drop {
+        margin-top: 30px;
+        padding: 26px 12px 24px;
+        text-align: center;
+        border: 1.7px dashed #a4b8ed;
+        background: #ffffffb8;
+        border-radius: 16px;
+      }
+      .drop > svg {
+        height: 32px;
+        width: 32px;
+        color: var(--blue);
+      }
+      .drop b {
+        display: block;
+        font-size: 16px;
+        margin: 6px auto 14px;
+      }
+      .drop button {
+        padding: 11px 26px;
+      }
+      #demo {
+        margin: 13px auto 0;
+        display: flex;
+        color: var(--blue);
+        font-size: 13px;
+      }
+      #art {
+        width: 100%;
+        height: auto;
+      }
+      .steps {
+        border-top: 1px solid var(--line);
+        padding: 34px 0;
+        justify-content: space-between;
+        gap: 18px;
+        margin-top: clamp(40px, 8vh, 100px);
+      }
+      .step {
+        gap: 15px;
+      }
+      .step > svg {
+        width: 46px;
+        height: 46px;
+        padding: 11px;
+        background: #e7edfc;
+        color: var(--blue);
+        border-radius: 13px;
+      }
+      .step b {
+        font-size: 15px;
+      }
+      .step p {
+        font-size: 13px;
+        margin-top: 3px;
+      }
+      .steps > svg {
+        color: #a2aec2;
+      }
+      #workspace {
+        max-width: 1700px;
+        margin: auto;
+        padding: 0 3% 24px;
+      }
+      #bar {
+        justify-content: space-between;
+        min-height: 92px;
+        gap: 14px;
+      }
+      .row {
+        gap: 10px;
+        min-width: 0;
+      }
+      .trunc {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        min-width: 0;
+      }
+      #fileName {
+        font-size: 17px;
+        max-width: 34vw;
+      }
+      .muted {
+        color: var(--gray);
+        font-size: 13px;
+        font-weight: 400;
+      }
+      #count {
+        font-size: 12px;
+        color: var(--blue);
+        white-space: nowrap;
+      }
+      .board {
+        background: white;
+        border: 1px solid var(--line);
+        display: grid;
+        grid-template-columns: minmax(235px, 22%) minmax(0, 1fr) minmax(260px, 23%);
+        border-radius: 16px;
+        overflow: hidden;
+        height: max(565px, calc(100dvh - 198px));
+        box-shadow: 0 4px 14px #22386b06;
+      }
+      aside,
+      section {
+        min-width: 0;
+        min-height: 0;
+      }
+      aside {
+        display: flex;
+        flex-direction: column;
+        padding: 20px;
+        overflow: auto;
+      }
+      h2 {
+        font-size: 16px;
+        margin: 0;
+        letter-spacing: 0.1px;
+      }
+      #list {
+        margin: 14px -8px 0;
+        overflow-y: auto;
+        min-height: 120px;
+      }
+      #search {
+        width: 100%;
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-top: 14px;
+        font-size: 13px;
+      }
+      .item {
+        width: 100%;
+        border-color: transparent;
+        text-align: left;
+        padding: 8px;
+        justify-content: flex-start;
+        gap: 10px;
+        margin: 1px 0;
+      }
+      .item[aria-current='true'],
+      button[aria-pressed='true'] {
+        background: var(--pale);
+        border-color: #b9cafa;
+        color: var(--blue);
+      }
+      .item > span:nth-child(2) {
+        flex: 1;
+      }
+      .item .trunc,
+      .item small {
+        display: block;
+      }
+      .item small {
+        color: var(--gray);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .thumb {
+        width: 46px;
+        height: 46px;
+        border-radius: 6px;
+        object-fit: contain;
+        display: grid;
+        place-items: center;
+        overflow: hidden;
+        font-size: 11px;
+      }
+      .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--blue);
+      }
+      #center {
+        border-inline: 1px solid var(--line);
+        display: flex;
+        flex-direction: column;
+      }
+      .tools {
+        padding: 12px;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .tools button {
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      #scale {
+        font: 12px monospace;
+        text-align: center;
+        min-width: 46px;
+      }
+      .check {
+        background: repeating-conic-gradient(#e7ebf1 0 25%, #f7f9fb 25% 50%) 50%/24px 24px;
+      }
+      #stage {
+        overflow: auto;
+        flex: 1;
+        display: flex;
+        position: relative;
+        border-block: 1px solid var(--line);
+      }
+      #stage > * {
+        margin: auto;
+        flex: none;
+      }
+      #preview {
+        box-shadow: 0 4px 22px #1c294521;
+      }
+      #caption {
+        justify-content: space-between;
+        padding: 11px 15px;
+        font-size: 12px;
+        color: var(--gray);
+      }
+      #details {
+        gap: 14px;
+      }
+      #textureName {
+        overflow-wrap: anywhere;
+      }
+      dl {
+        margin: 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 8px;
+        font-size: 13px;
+      }
+      dd {
+        margin: 0;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      dt {
+        color: var(--gray);
+      }
+      #usage {
+        overflow-wrap: anywhere;
+        font-size: 13px;
+      }
+      #usage div {
+        margin-bottom: 10px;
+      }
+      #usage small {
+        display: block;
+        color: var(--blue);
+        font: 12px/1.6 monospace;
+      }
+      hr {
+        border: none;
+        border-top: 1px solid var(--line);
+        width: 100%;
+        margin: 3px 0;
+      }
+      .actions {
+        flex-direction: column;
+        gap: 9px;
+        margin-top: auto;
+      }
+      .actions button {
+        width: 100%;
+      }
+      #note {
+        font-size: 12px;
+        overflow-wrap: anywhere;
+        color: #85550b;
+      }
+      dialog {
+        padding: 28px;
+        border: none;
+        border-radius: 18px;
+        max-width: min(92vw, 490px);
+        color: var(--ink);
+      }
+      dialog::backdrop {
+        background: #17263d60;
+      }
+      dialog h2 {
+        font-size: 20px;
+      }
+      li {
+        padding: 5px 0;
+      }
+      ol {
+        padding-left: 20px;
+      }
+      dialog button {
+        margin-top: 20px;
+        float: right;
+      }
+      #toast,
+      #overlay {
+        position: fixed;
+        z-index: 3;
+        pointer-events: none;
+      }
+      #toast {
+        bottom: 25px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #1f2b41;
+        color: white;
+        padding: 12px 22px;
+        border-radius: 10px;
+        max-width: 90%;
+        width: max-content;
+      }
+      #overlay {
+        inset: 12px;
+        border: 3px dashed var(--blue);
+        border-radius: 18px;
+        background: #edf2fff2;
+        display: grid;
+        place-items: center;
+        font-size: 21px;
+        font-weight: bold;
+        color: var(--blue);
+      }
+      @media (max-width: 960px) {
+        .board {
+          grid-template-columns: 220px minmax(0, 1fr);
+          height: auto;
+        }
+        #center {
+          border-right: 0;
+          height: 56vh;
+          min-height: 440px;
+        }
+        #sidebar {
+          height: 56vh;
+          min-height: 440px;
+        }
+        #details {
+          grid-column: 1/-1;
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          border-top: 1px solid var(--line);
+        }
+        #details > * {
+          grid-column: 1;
+        }
+        #details .actions {
+          grid-column: 2;
+          grid-row: 1/8;
+          margin-top: 0;
+        }
+        .step {
+          gap: 9px;
+        }
+        .steps > svg {
+          display: none;
+        }
+        .step p {
+          font-size: 12px;
+        }
+        .lead {
+          font-size: 14px;
+        }
+      }
+      @media (max-width: 740px) {
+        header {
+          height: 62px;
+        }
+        .brand small,
+        .status {
+          display: none;
+        }
+        #home {
+          padding: 28px 6%;
+        }
+        .hero {
+          display: flex;
+          flex-direction: column;
+        }
+        .hero > div {
+          width: 100%;
+        }
+        #art {
+          order: -1;
+          width: 220px;
+          margin-bottom: 14px;
+        }
+        h1 {
+          margin: 8px 0;
+        }
+        .kicker {
+          display: none;
+        }
+        .drop {
+          margin-top: 18px;
+          padding: 20px 8px;
+        }
+        .steps {
+          align-items: flex-start;
+          flex-direction: column;
+          padding: 24px 0;
+          margin-top: 22px;
+        }
+        #bar {
+          flex-wrap: wrap;
+          padding: 14px 0;
+        }
+        .row {
+          gap: 6px;
+        }
+        #bar > .row:first-child {
+          width: 100%;
+        }
+        #bar > .row:last-child {
+          width: 100%;
+          justify-content: space-between;
+        }
+        #fileName {
+          max-width: 52vw;
+        }
+        #bar button {
+          padding: 8px 12px;
+          font-size: 13px;
+        }
+        .board {
+          display: flex;
+          flex-direction: column;
+        }
+        #sidebar {
+          height: auto;
+          min-height: unset;
+          padding: 12px;
+        }
+        #search {
+          margin: 0;
+          width: 52%;
+        }
+        #sidebar h2 {
+          position: absolute;
+          margin-top: 5px;
+          align-self: flex-end;
+          font-size: 14px;
+        }
+        #list {
+          display: flex;
+          gap: 6px;
+          min-height: 0;
+          margin: 8px 0 0;
+          overflow-x: auto;
+        }
+        .item {
+          min-width: 174px;
+          width: 174px;
+          padding: 5px;
+        }
+        .thumb {
+          width: 36px;
+          height: 36px;
+        }
+        #center {
+          height: 43dvh;
+          min-height: 310px;
+          border: 0;
+        }
+        .tools {
+          padding: 5px 10px;
+          gap: 3px;
+        }
+        #details {
+          display: flex;
+          padding: 16px;
+          gap: 10px;
+        }
+        .actions {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+        }
+        .actions button {
+          font-size: 13px;
+          padding-inline: 5px;
+        }
+        #replace,
+        #undo {
+          grid-column: 1/-1;
+        }
+        #caption {
+          padding: 7px 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path
+            fill="currentColor"
+            stroke="none"
+            d="M18 1 35 10 18 19 1 10Z M1 15 18 24 35 15V21L18 30 1 21Z"
+          />
+          <path stroke-width="3" d="M3 26 18 34 33 26" />
+        </svg>
+        Texel
+        <small>GLB Texture Editor</small>
+      </div>
+      <div class="row">
+        <span class="status" data-icon="lock">ローカル処理</span>
+        <button id="help" class="plain" data-icon="help">使い方</button>
+      </div>
+    </header>
+    <main id="home">
+      <div class="hero">
+        <div>
+          <div class="kicker">GLB TEXTURE EDITOR</div>
+          <h1>GLB テクスチャエディタ</h1>
+          <p class="lead">
+            モデルに埋め込まれた画像を取り出して、差し替え。
+            <br />
+            ファイルはブラウザ内だけで処理します。
+          </p>
+          <div class="drop">
+            <span data-icon="upload"></span>
+            <b>GLB ファイルをここにドロップ</b>
+            <button class="primary" id="open" data-icon="folder">ファイルを選択</button>
+          </div>
+          <button id="demo" class="plain" data-icon="cube">サンプルで試す</button>
+        </div>
+        <canvas id="art" width="1080" height="960" aria-hidden="true"></canvas>
+      </div>
+      <div class="steps">
+        <div class="step">
+          <span data-icon="grid"></span>
+          <div>
+            <b>一覧で確認</b>
+            <p>画像と使用マテリアルを確認</p>
+          </div>
+        </div>
+        <span data-icon="right"></span>
+        <div class="step">
+          <span data-icon="swap"></span>
+          <div>
+            <b>保存・差し替え</b>
+            <p>PNG で保存して編集後に読み込み</p>
+          </div>
+        </div>
+        <span data-icon="right"></span>
+        <div class="step">
+          <span data-icon="download"></span>
+          <div>
+            <b>GLB を書き出し</b>
+            <p>元ファイルを残して別名で保存</p>
+          </div>
+        </div>
+      </div>
+    </main>
+    <main id="workspace" hidden>
+      <div id="bar" class="row">
+        <div class="row">
+          <span data-icon="cube"></span>
+          <b id="fileName" class="trunc"></b>
+          <span class="muted" id="size"></span>
+          <span id="count"></span>
+        </div>
+        <div class="row">
+          <button id="another" data-icon="folder">別の GLB</button>
+          <button class="primary" id="export" data-icon="download">GLB を書き出す</button>
+        </div>
+      </div>
+      <div class="board">
+        <aside id="sidebar">
+          <h2>
+            テクスチャ
+            <span id="total" class="muted"></span>
+          </h2>
+          <input
+            id="search"
+            type="search"
+            placeholder="画像・マテリアルを検索"
+            aria-label="画像・マテリアルを検索"
+          />
+          <div id="list"></div>
+        </aside>
+        <section id="center">
+          <div class="tools">
+            <button id="current" aria-pressed="true">プレビュー</button>
+            <button id="original" hidden>変更前</button>
+            <div style="flex: 1"></div>
+            <button class="plain" id="minus" aria-label="縮小" data-icon="minus"></button>
+            <span id="scale"></span>
+            <button class="plain" id="plus" aria-label="拡大" data-icon="plus"></button>
+            <button
+              id="fit"
+              class="plain"
+              aria-label="全体を表示"
+              title="全体を表示"
+              data-icon="fit"
+            ></button>
+          </div>
+          <div id="stage" class="check">
+            <img id="preview" alt="選択した画像" />
+            <p id="unavailable" hidden>プレビューできません</p>
+          </div>
+          <div id="caption" class="row">
+            <span class="trunc" id="captionText"></span>
+            <button class="plain" id="backdrop" data-icon="background">背景</button>
+          </div>
+        </section>
+        <aside id="details">
+          <h2 id="textureName"></h2>
+          <dl id="meta"></dl>
+          <p id="note"></p>
+          <hr />
+          <b>使用マテリアル</b>
+          <div id="usage"></div>
+          <div class="actions">
+            <button id="replace" class="primary" data-icon="swap">画像を差し替え</button>
+            <button id="png" data-icon="download">PNG で保存</button>
+            <button id="raw" data-icon="download">元画像を保存</button>
+            <button id="undo" class="plain" hidden data-icon="undo">変更を取り消す</button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <input id="model" type="file" accept=".glb,model/gltf-binary" hidden />
+    <input id="image" type="file" accept="image/png,image/jpeg" hidden />
+    <dialog id="guide">
+      <h2>使い方</h2>
+      <ol>
+        <li>GLB を開き、一覧から編集したい画像を選択します。</li>
+        <li>
+          「PNG で保存」で画像を取り出し、ペイントソフトなどで編集します。UV
+          に合わせて絵柄の位置や縦横比を保ってください。
+        </li>
+        <li>
+          「画像を差し替え」で PNG / JPEG を選ぶか、画面にドロップします。「変更前」で元画像と比較できます。
+        </li>
+        <li>「GLB を書き出す」で変更をまとめて保存します。保存前にタブを閉じると変更は失われます。</li>
+      </ol>
+      <p>
+        同じ画像を使うすべてのマテリアルに反映されます。外部ファイルは読み込みません。透明度や法線マップなどを正確に保つには「元画像を保存」を使ってください。
+      </p>
+      <button id="close" class="primary">閉じる</button>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <div id="overlay" hidden></div>
+    <script id="glb-core">
+      'use strict';
+      const GLB = (() => {
+        const magic = 0x46546c67,
+          jsonType = 0x4e4f534a,
+          binType = 0x004e4942;
+        const align = (n) => Math.ceil(n / 4) * 4;
+        function check(ok, message = 'GLB のデータ構造が不正です。') {
+          if (!ok) throw new Error(message);
+        }
+        function pack(doc, bin) {
+          const json = new TextEncoder().encode(JSON.stringify(doc));
+          const end = 20 + align(json.length);
+          const length = end + (bin.length ? 8 + align(bin.length) : 0);
+          check(length <= 0xffffffff, 'ファイルが大きすぎます。');
+          const result = new Uint8Array(length),
+            view = new DataView(result.buffer);
+          [magic, 2, length, end - 20, jsonType].forEach((n, i) => view.setUint32(i * 4, n, true));
+          result.fill(32, 20, end);
+          result.set(json, 20);
+          if (bin.length) {
+            view.setUint32(end, align(bin.length), true);
+            view.setUint32(end + 4, binType, true);
+            result.set(bin, end + 8);
+          }
+          return result;
+        }
+
+        function parse(bytes) {
+          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length);
+          const u32 = (i) => view.getUint32(i, true);
+          check(
+            bytes.length >= 20 && u32(0) === magic && u32(4) === 2,
+            'GLB 2.0 ファイルを選択してください。',
+          );
+          check(u32(8) === bytes.length && u32(16) === jsonType && u32(12) % 4 === 0);
+          const end = 20 + u32(12);
+          check(end <= bytes.length);
+          let doc;
+          try {
+            doc = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(20, end)));
+          } catch {
+            throw new Error('GLB 内の JSON を読み取れません。');
+          }
+          check(doc?.asset?.version === '2.0');
+          for (const key of ['images', 'bufferViews', 'buffers', 'materials', 'textures']) {
+            check(doc[key] === undefined || Array.isArray(doc[key]));
+          }
+          let bin = new Uint8Array();
+          if (end !== bytes.length) {
+            check(
+              end + 8 <= bytes.length && u32(end + 4) === binType && end + 8 + u32(end) === bytes.length,
+              '追加チャンクがある、または破損した GLB は未対応です。',
+            );
+            const size = doc.buffers?.[0]?.byteLength;
+            check(
+              Number.isSafeInteger(size) &&
+                size > 0 &&
+                align(size) === u32(end) &&
+                doc.buffers[0].uri === undefined,
+            );
+            bin = bytes.subarray(end + 8, end + 8 + size);
+          }
+          for (const v of doc.bufferViews || []) {
+            const off = v.byteOffset ?? 0;
+            check(
+              Number.isSafeInteger(off) && off >= 0 && Number.isSafeInteger(v.byteLength) && v.byteLength > 0,
+            );
+            check(
+              Number.isInteger(v.buffer) &&
+                v.buffer >= 0 &&
+                off + v.byteLength <= doc.buffers?.[v.buffer]?.byteLength,
+            );
+            if (v.buffer === 0 && !doc.buffers[0].uri) check(off + v.byteLength <= bin.length);
+          }
+          return { doc, bin, bytes };
+        }
+
+        function extract({ doc, bin }, i) {
+          const img = doc.images[i];
+          if (typeof img.uri === 'string') {
+            const match = /^data:(image\/[\w.+-]+);base64,/i.exec(img.uri);
+            if (!match) return null;
+            const data = atob(img.uri.slice(match[0].length));
+            return { bytes: Uint8Array.from(data, (c) => c.charCodeAt(0)), type: match[1].toLowerCase() };
+          }
+          const v = doc.bufferViews?.[img.bufferView];
+          check(v && typeof img.mimeType === 'string');
+          if (v.buffer !== 0 || !bin.length) return null;
+          const off = v.byteOffset ?? 0;
+          return { bytes: bin.subarray(off, off + v.byteLength), type: img.mimeType };
+        }
+
+        // Preserve untouched ranges, including gaps. Move subsequent views by
+        // multiples of four so packed accessors retain their required alignment.
+        function rewrite(model, changes) {
+          if (!changes.size) return model.bytes;
+          const { bin } = model,
+            doc = structuredClone(model.doc);
+          const ranges = [],
+            added = [];
+          const views = doc.bufferViews || [];
+          const embedded = views.filter((v) => v.buffer === 0);
+          const offsets = [...embedded];
+          for (const v of views) {
+            for (const name of ['EXT_meshopt_compression', 'KHR_meshopt_compression']) {
+              const ext = v.extensions?.[name];
+              if (ext?.buffer === 0) offsets.push(ext);
+            }
+          }
+          for (const [i, replacement] of changes) {
+            const img = doc.images[i],
+              data = replacement.bytes;
+            check(['image/png', 'image/jpeg'].includes(replacement.type) && data.length);
+            img.mimeType = replacement.type;
+            if (img.uri !== undefined) {
+              check(/^data:image\//i.test(img.uri));
+              let encoded = '';
+              for (let j = 0; j < data.length; j += 24576) {
+                encoded += btoa(String.fromCharCode(...data.subarray(j, j + 24576)));
+              }
+              img.uri = 'data:' + img.mimeType + ';base64,' + encoded;
+              continue;
+            }
+            const v = views[img.bufferView];
+            check(v?.buffer === 0 && bin.length);
+            const start = v.byteOffset ?? 0,
+              end = start + v.byteLength;
+            const shared = model.doc.images.some(
+              (other, k) => k !== i && other.bufferView === img.bufferView,
+            );
+            const overlap = offsets.some(
+              (other) =>
+                other !== v &&
+                (other.byteOffset ?? 0) < end &&
+                (other.byteOffset ?? 0) + other.byteLength > start,
+            );
+            if (shared || overlap) {
+              // A second image or view still owns these bytes.
+              added.push({ img, data });
+            } else {
+              ranges.push({ start, end, v, data, shift: 4 * Math.ceil((data.length - v.byteLength) / 4) });
+            }
+          }
+          ranges.sort((a, b) => a.start - b.start);
+          for (const v of offsets) {
+            const at = v.byteOffset ?? 0;
+            const delta = ranges.reduce((sum, r) => sum + (r.end <= at ? r.shift : 0), 0);
+            if (delta) v.byteOffset = at + delta;
+          }
+          let length = bin.length + ranges.reduce((n, r) => n + r.shift, 0);
+          for (const item of added) {
+            item.start = align(length);
+            item.img.bufferView =
+              views.push({ buffer: 0, byteOffset: item.start, byteLength: item.data.length }) - 1;
+            length = item.start + item.data.length;
+          }
+          check(length <= 0xffffffff, 'ファイルが大きすぎます。');
+          const out = new Uint8Array(length);
+          let src = 0,
+            dst = 0;
+          for (const r of ranges) {
+            out.set(bin.subarray(src, r.start), dst);
+            dst += r.start - src;
+            out.set(r.data, dst);
+            dst += r.end - r.start + r.shift;
+            src = r.end;
+            r.v.byteLength = r.data.length;
+          }
+          out.set(bin.subarray(src), dst);
+          for (const a of added) out.set(a.data, a.start);
+          if (length) doc.buffers[0].byteLength = length;
+          return pack(doc, out);
+        }
+        return { parse, extract, pack, rewrite, align };
+      })();
+    </script>
+    <script>
+      'use strict';
+      const $ = (id) => document.getElementById(id);
+      const icons = {
+        download: 'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+        upload: 'M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5',
+        cube: 'M12 2 3 7v10l9 5 9-5V7L12 2ZM3 7l9 5 9-5M12 12v10',
+        grid: 'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z',
+        right: 'M4 12h16m-7-7 7 7-7 7',
+        swap: 'M3 7h18l-4-4m4 14H3l4 4',
+        folder: 'M3 19V5h7l2 3h9v11ZM3 19l3-8h16l-2 8Z',
+        help: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0ZM9 9a3 3 0 1 1 5 2l-2 2v1m0 3v.1',
+        lock: 'M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3',
+        plus: 'M5 12h14m-7-7v14',
+        minus: 'M5 12h14',
+        fit: 'M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6',
+        undo: 'M4 4v7h7M4 11a8 8 0 1 1 2 7',
+        background: 'M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18Zm0 0v18m3-16v14m3-13v12',
+      };
+      document.querySelectorAll('[data-icon]').forEach((el) => {
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('aria-hidden', 'true');
+        const path = document.createElementNS(svg.namespaceURI, 'path');
+        path.setAttribute('d', icons[el.dataset.icon]);
+        svg.append(path);
+        if (el.tagName === 'SPAN' && !el.textContent) el.replaceWith(svg);
+        else el.prepend(svg);
+      });
+
+      // Draw the same three original textures used in the sample model.
+      function polygon(c, fill, points) {
+        c.beginPath();
+        for (const [x, y] of points) c.lineTo(x, y);
+        c.closePath();
+        c.fillStyle = fill;
+        c.fill();
+      }
+      function texture(index) {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 512;
+        const c = canvas.getContext('2d');
+        if (index === 2) {
+          for (let x = 0; x < 8; x++)
+            for (let y = 0; y < 8; y++) {
+              c.fillStyle = (x + y) % 2 ? '#e1edff' : '#faffff';
+              c.fillRect(x * 64, y * 64, 64, 64);
+            }
+          return canvas;
+        }
+        const sky = c.createLinearGradient(0, 0, 0, 340);
+        sky.addColorStop(0, index ? '#6495f8' : '#84b2ff');
+        sky.addColorStop(1, '#ebf7ff');
+        c.fillStyle = sky;
+        c.fillRect(0, 0, 512, 512);
+        c.fillStyle = index ? '#fff6cf' : '#ffcd68';
+        c.beginPath();
+        c.arc(index ? 346 : 147, 139, index ? 45 : 69, 0, Math.PI * 2);
+        c.fill();
+        let seed = 279 + index * 341;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return seed / 2147483647;
+        }
+        for (let i = 0; i < 9; i++) {
+          c.fillStyle = '#ffffff82';
+          c.beginPath();
+          c.roundRect(rand() * 500, 40 + rand() * 166, 38 + rand() * 94, 4 + rand() * 6, 10);
+          c.fill();
+        }
+        for (const [x, y, w] of index
+          ? [
+              [395, 179, 210],
+              [136, 69, 284],
+            ]
+          : [
+              [32, 204, 218],
+              [336, 98, 291],
+            ]) {
+          polygon(c, '#557edd', [
+            [x - w, 348],
+            [x, y],
+            [x + w, 348],
+          ]);
+          polygon(c, '#355cbb', [
+            [x, y],
+            [x + 33, y + 111],
+            [x + 8, y + 161],
+            [x + 132, 348],
+            [x + w, 348],
+          ]);
+          polygon(c, '#f2faff', [
+            [x - w * 0.39, y + (348 - y) * 0.39],
+            [x, y],
+            [x + w * 0.38, y + (348 - y) * 0.38],
+            [x + 31, y + 64],
+            [x + 18, y + 81],
+            [x - 7, y + 53],
+            [x - 35, y + 87],
+            [x - 48, y + 66],
+          ]);
+        }
+        const colors = index ? ['#365fad', '#224991', '#153365'] : ['#447adc', '#2a59b2', '#143e88'];
+        colors.forEach((col, k) => {
+          const height = (x) => 302 + k * 82 + 41 * Math.sin(x / 123 + k * 2 + index * 4);
+          const points = [[0, 512]];
+          for (let x = 0; x <= 520; x += 8) points.push([x, height(x)]);
+          polygon(c, col, [...points, [520, 512]]);
+          for (let i = 0; i < 70; i++) {
+            const x = rand() * 512,
+              y = height(x) + 12,
+              h = 20 + rand() * (22 + k * 48);
+            for (let j = 0; j < 3; j++) {
+              const a = y - h + j * h * 0.25,
+                w = h * (0.105 + 0.026 * j);
+              polygon(c, col, [
+                [x, a],
+                [x - w, a + 0.54 * h],
+                [x + w, a + 0.54 * h],
+              ]);
+            }
+          }
+        });
+        return canvas;
+      }
+      const textures = [0, 1, 2].map(texture);
+      function artwork() {
+        const c = $('art').getContext('2d');
+        c.scale(2, 2);
+        const diamond = (y, w = 182) => [
+          [270, y],
+          [270 + w, y + w / 2],
+          [270, y + w],
+          [270 - w, y + w / 2],
+        ];
+        for (let x = 10; x < 540; x += 20)
+          for (let y = 10; y < 480; y += 20) {
+            c.fillStyle = '#d4ddec';
+            c.fillRect(x, y, 1.7, 1.7);
+          }
+        c.strokeStyle = '#a0b3dc';
+        c.lineWidth = 1;
+        c.setLineDash([5, 5]);
+        for (const [x, y] of diamond(22, 208)) {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x, y + 235);
+          c.stroke();
+          c.fillStyle = '#7992c3';
+          c.fillRect(x - 4, y, 9, 1);
+          c.fillRect(x, y - 4, 1, 9);
+        }
+        c.setLineDash([]);
+        c.shadowColor = '#1b448932';
+        c.shadowBlur = 55;
+        c.shadowOffsetY = 26;
+        polygon(c, '#dce7fc', diamond(252, 198));
+        c.shadowColor = 'transparent';
+        for (const [y, w, a, b] of [
+          [249, 198, '#a7bef4', '#eef4ff'],
+          [227, 191, '#3a5bd3', '#84a9ff'],
+        ]) {
+          polygon(c, a, diamond(y + 8, w));
+          polygon(c, b, diamond(y, w));
+          c.strokeStyle = '#b2c9ff';
+          c.stroke();
+        }
+        function face(img, a, b, d, e, x, y) {
+          c.save();
+          c.transform(a / 512, b / 512, d / 512, e / 512, x, y);
+          c.drawImage(img, 0, 0);
+          c.restore();
+        }
+        face(textures[0], 182, 91, 0, 182, 88, 118);
+        face(textures[1], 182, -91, 0, 182, 270, 209);
+        face(textures[2], 182, 91, -182, 91, 270, 27);
+        polygon(c, '#16388830', [
+          [270, 209],
+          [452, 118],
+          [452, 300],
+          [270, 391],
+        ]);
+        c.lineWidth = 1.4;
+        c.strokeStyle = '#7ba3e7';
+        c.stroke();
+        polygon(c, '#ffffff00', diamond(27));
+        c.stroke();
+        c.lineWidth = 1;
+        c.strokeStyle = '#ffffff70';
+        for (let i = 1; i < 8; i++) {
+          c.beginPath();
+          c.moveTo(88, 118 + i * 22.75);
+          c.lineTo(270, 209 + i * 22.75);
+          c.lineTo(452, 118 + i * 22.75);
+          c.stroke();
+          for (const side of [-1, 1]) {
+            const x = 270 + side * i * 22.75,
+              y = 209 - i * 11.375;
+            c.beginPath();
+            c.moveTo(x, y);
+            c.lineTo(x, y + 182);
+            c.stroke();
+          }
+        }
+        for (const [x, y] of [...diamond(27), [88, 300], [452, 300], [270, 391]]) {
+          c.strokeStyle = '#3059de';
+          c.lineWidth = 2;
+          c.fillStyle = 'white';
+          c.fillRect(x - 4, y - 4, 8, 8);
+          c.strokeRect(x - 4, y - 4, 8, 8);
+        }
+      }
+      artwork();
+
+      async function sample() {
+        const doc = {
+          asset: { version: '2.0', generator: 'Texel' },
+          scene: 0,
+          scenes: [{ nodes: [0] }],
+          nodes: [{ mesh: 0 }],
+          meshes: [{ primitives: [] }],
+          materials: [],
+          textures: [],
+          images: [],
+          bufferViews: [],
+          accessors: [],
+          buffers: [{ byteLength: 0 }],
+        };
+        const chunks = [];
+        function push(bytes, target) {
+          const offset = GLB.align(doc.buffers[0].byteLength);
+          chunks.push([bytes, offset]);
+          doc.buffers[0].byteLength = offset + bytes.byteLength;
+          return (
+            doc.bufferViews.push({ buffer: 0, byteOffset: offset, byteLength: bytes.byteLength, target }) - 1
+          );
+        }
+        for (const [i, name] of ['Sunrise', 'Alpine', 'Checker'].entries()) {
+          const blob = await new Promise((resolve) => textures[i].toBlob(resolve));
+          doc.images.push({
+            name,
+            mimeType: 'image/png',
+            bufferView: push(new Uint8Array(await blob.arrayBuffer())),
+          });
+          doc.textures.push({ source: i });
+          doc.materials.push({
+            name: ['Front & Back', 'Left & Right', 'Top & Bottom'][i],
+            pbrMetallicRoughness: { baseColorTexture: { index: i }, metallicFactor: 0 },
+          });
+        }
+        const accessor = (values, type, extra = {}) =>
+          doc.accessors.push({
+            bufferView: push(new Uint8Array(new Float32Array(values).buffer), 34962),
+            componentType: 5126,
+            count: 6,
+            type,
+            ...extra,
+          }) - 1;
+        const uv = accessor([0, 1, 1, 1, 1, 0, 0, 1, 1, 0, 0, 0], 'VEC2');
+        const faces = [
+          [
+            [-1, -1, 1],
+            [1, -1, 1],
+            [1, 1, 1],
+            [-1, 1, 1],
+          ],
+          [
+            [1, -1, -1],
+            [-1, -1, -1],
+            [-1, 1, -1],
+            [1, 1, -1],
+          ],
+          [
+            [1, -1, 1],
+            [1, -1, -1],
+            [1, 1, -1],
+            [1, 1, 1],
+          ],
+          [
+            [-1, -1, -1],
+            [-1, -1, 1],
+            [-1, 1, 1],
+            [-1, 1, -1],
+          ],
+          [
+            [-1, 1, 1],
+            [1, 1, 1],
+            [1, 1, -1],
+            [-1, 1, -1],
+          ],
+          [
+            [-1, -1, -1],
+            [1, -1, -1],
+            [1, -1, 1],
+            [-1, -1, 1],
+          ],
+        ];
+        faces.forEach((f, i) => {
+          const axes = [0, 1, 2].map((n) => f.map((v) => v[n]));
+          const p = accessor(
+            [0, 1, 2, 0, 2, 3].flatMap((j) => f[j]),
+            'VEC3',
+            { min: axes.map((a) => Math.min(...a)), max: axes.map((a) => Math.max(...a)) },
+          );
+          doc.meshes[0].primitives.push({
+            attributes: { POSITION: p, TEXCOORD_0: uv },
+            material: Math.floor(i / 2),
+          });
+        });
+        const bin = new Uint8Array(doc.buffers[0].byteLength);
+        for (const [bytes, offset] of chunks) bin.set(bytes, offset);
+        return new File([GLB.pack(doc, bin)], 'Alpine.glb');
+      }
+
+      const extensions = {
+        'image/png': 'png',
+        'image/jpeg': 'jpg',
+        'image/webp': 'webp',
+        'image/ktx2': 'ktx2',
+        'image/avif': 'avif',
+      };
+      const editable = (type) => type === 'image/png' || type === 'image/jpeg';
+      const size = (n) =>
+        n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB';
+      const fileSafe = (s) => s.replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').slice(0, 110);
+      function make(tag, txt, cls) {
+        const e = document.createElement(tag);
+        if (cls) e.className = cls;
+        e.textContent = txt;
+        return e;
+      }
+      let toastTimer;
+      function message(txt) {
+        clearTimeout(toastTimer);
+        $('toast').textContent = txt;
+        $('toast').hidden = false;
+        toastTimer = setTimeout(() => ($('toast').hidden = true), 4600);
+      }
+      function download(blob, name) {
+        const a = document.createElement('a');
+        a.download = name;
+        a.href = URL.createObjectURL(blob);
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+      }
+      function references(doc) {
+        const uses = doc.images.map(() => []);
+        const roles = {
+          baseColorTexture: 'Base Color',
+          normalTexture: 'Normal',
+          metallicRoughnessTexture: 'Metallic / Roughness',
+          occlusionTexture: 'Occlusion',
+          emissiveTexture: 'Emissive',
+        };
+        for (const [i, m] of (doc.materials || []).entries()) {
+          const groups = [m, m.pbrMetallicRoughness, ...Object.values(m.extensions || {})];
+          for (const group of groups)
+            for (const [key, value] of Object.entries(group || {})) {
+              if (!key.endsWith('Texture') || !Number.isInteger(value?.index)) continue;
+              const t = doc.textures?.[value.index];
+              if (!t) continue;
+              for (const item of [t, ...Object.values(t.extensions || {})]) {
+                if (Number.isInteger(item?.source)) {
+                  uses[item.source]?.push([m.name || 'Material ' + i, roles[key] || key]);
+                }
+              }
+            }
+        }
+        return uses;
+      }
+
+      let model,
+        entries = [],
+        selected = 0,
+        compare = false,
+        zoom = null,
+        busy = false,
+        dirty = false;
+      const changes = new Map();
+      const active = (i) => changes.get(i) || entries[i].source;
+      const shown = () => (compare ? entries[selected].source : active(selected));
+      function dispose(asset) {
+        if (asset?.url) URL.revokeObjectURL(asset.url);
+      }
+      async function prepare(asset) {
+        if (!asset) return null;
+        const { bytes, type } = asset;
+        asset.blob = new Blob([bytes], { type });
+        if (!['image/png', 'image/jpeg', 'image/webp', 'image/avif'].includes(type)) return asset;
+        asset.url = URL.createObjectURL(asset.blob);
+        const img = new Image();
+        img.src = asset.url;
+        try {
+          await img.decode();
+          asset.width = img.naturalWidth;
+          asset.height = img.naturalHeight;
+        } catch {
+          dispose(asset);
+          delete asset.url;
+        }
+        return asset;
+      }
+      async function run(task) {
+        if (busy) return;
+        busy = true;
+        $('workspace').inert = $('home').inert = true;
+        try {
+          await task();
+        } catch (err) {
+          message(err.message || '処理に失敗しました。');
+        } finally {
+          busy = false;
+          $('workspace').inert = $('home').inert = false;
+        }
+      }
+      async function loadModel(file) {
+        if (dirty && !confirm('書き出していない変更を破棄して別の GLB を開きますか？')) return;
+        const next = GLB.parse(new Uint8Array(await file.arrayBuffer()));
+        if (!next.doc.images?.length) throw new Error('この GLB には画像がありません。');
+        const uses = references(next.doc);
+        if (next.doc.images.some((img) => !img || typeof img !== 'object'))
+          throw new Error('画像の定義が不正です。');
+        const items = next.doc.images.map((img, i) => ({
+          name: String(img.name || 'Image ' + String(i + 1).padStart(2, '0')),
+          source: GLB.extract(next, i),
+          uses: uses[i],
+        }));
+        const special = new Set();
+        for (const t of next.doc.textures || []) {
+          const ext = t.extensions || {};
+          for (const key of ['KHR_texture_basisu', 'EXT_texture_webp', 'EXT_texture_avif']) {
+            if (ext[key]) {
+              special.add(t.source);
+              special.add(ext[key].source);
+            }
+          }
+        }
+        try {
+          for (const [i, item] of items.entries()) {
+            item.special = special.has(i);
+            await prepare(item.source);
+          }
+        } catch (e) {
+          items.forEach((it) => dispose(it.source));
+          throw e;
+        }
+        entries.forEach((it) => dispose(it.source));
+        changes.forEach(dispose);
+        changes.clear();
+        dirty = false;
+        model = next;
+        model.name = file.name;
+        entries = items;
+        $('home').hidden = true;
+        $('workspace').hidden = false;
+        $('fileName').textContent = file.name;
+        $('fileName').title = file.name;
+        $('size').textContent = size(file.size);
+        $('total').textContent = '(' + entries.length + ')';
+        $('search').value = '';
+        $('list').scrollTop = 0;
+        $('list').scrollLeft = 0;
+        select(
+          Math.max(
+            0,
+            items.findIndex((it) => it.source?.url),
+          ),
+        );
+      }
+
+      function showList() {
+        const q = $('search').value.trim().toLowerCase();
+        const list = $('list');
+        const { scrollTop, scrollLeft } = list;
+        list.replaceChildren();
+        entries.forEach((it, i) => {
+          if (![it.name, ...it.uses.flat()].join(' ').toLowerCase().includes(q)) return;
+          const asset = active(i);
+          const btn = make('button', '', 'item');
+          btn.setAttribute('aria-current', i === selected);
+          btn.title = it.name;
+          const thumb = make(asset?.url ? 'img' : 'span', '', 'thumb check');
+          if (asset?.url) {
+            thumb.src = asset.url;
+            thumb.alt = '';
+          } else thumb.textContent = asset ? '—' : '外部';
+          const label = make('span', '', 'trunc');
+          label.append(
+            make('span', it.name, 'trunc'),
+            make(
+              'small',
+              asset?.width ? asset.width + ' × ' + asset.height : asset?.type || '読み込み対象外',
+            ),
+          );
+          btn.append(thumb, label);
+          if (changes.has(i)) btn.append(make('span', '', 'dot'));
+          btn.onclick = () => select(i);
+          list.append(btn);
+        });
+        list.scrollTo(scrollLeft, scrollTop);
+        if (!list.childElementCount) list.append(make('p', '該当する画像はありません', 'muted'));
+      }
+      function select(i) {
+        selected = i;
+        zoom = null;
+        compare = false;
+        showList();
+        render();
+      }
+      function dimensions(a) {
+        return a?.width ? a.width + ' × ' + a.height : '—';
+      }
+      function render() {
+        const it = entries[selected],
+          src = it.source,
+          a = shown(),
+          changed = changes.has(selected);
+        $('count').textContent = changes.size ? changes.size + ' 件変更' : '';
+        $('textureName').textContent = it.name;
+        $('preview').hidden = !a?.url;
+        $('unavailable').hidden = !!a?.url;
+        if (a?.url) $('preview').src = a.url;
+        else $('preview').removeAttribute('src');
+        $('original').hidden = !changed;
+        $('original').setAttribute('aria-pressed', compare);
+        $('current').setAttribute('aria-pressed', !compare);
+        $('current').textContent = changed ? '変更後' : 'プレビュー';
+        $('undo').hidden = !changed;
+        $('raw').disabled = !src;
+        $('png').disabled = !a?.url;
+        $('replace').disabled = !editable(src?.type) || it.special;
+        $('captionText').textContent = it.name + '  /  ' + dimensions(a);
+        $('meta').replaceChildren();
+        for (const [term, value] of [
+          ['形式', a?.type?.split('/')[1]?.toUpperCase() || '—'],
+          ['サイズ', dimensions(a)],
+          ['容量', a ? size(a.bytes.length) : '—'],
+        ]) {
+          $('meta').append(make('dt', term), make('dd', value));
+        }
+        const notes = [];
+        if (changed && src?.type === 'image/png' && active(selected).type === 'image/jpeg')
+          notes.push('JPEG は透明度を保持できません。');
+        if (!src) notes.push('外部参照や未対応の URI は読み込みません。');
+        else if (it.special) notes.push('代替形式を含むテクスチャは閲覧・保存のみ対応しています。');
+        else if (!editable(src.type)) notes.push('この形式は差し替えに対応していません。');
+        if (changed && dimensions(active(selected)) !== dimensions(src))
+          notes.push('元の解像度は ' + dimensions(src) + ' です。');
+        if (it.uses.length > 1) notes.push('差し替えは下記の全用途に反映されます。');
+        $('note').textContent = notes.join(' ');
+        $('note').hidden = !notes.length;
+        $('usage').replaceChildren();
+        for (const [name, role] of it.uses) {
+          const div = make('div', name);
+          div.append(make('small', role));
+          $('usage').append(div);
+        }
+        if (!it.uses.length) $('usage').append(make('p', '参照を検出できませんでした。', 'muted'));
+        resize();
+      }
+      function resize() {
+        if (!entries.length) return;
+        const stage = $('stage'),
+          pic = $('preview'),
+          a = shown();
+        for (const id of ['plus', 'minus', 'fit']) $(id).disabled = !a?.url;
+        if (!a?.url) {
+          $('scale').textContent = '—';
+          return;
+        }
+        const fit = Math.min(
+          Math.max(1, stage.clientWidth - 34) / a.width,
+          Math.max(1, stage.clientHeight - 34) / a.height,
+          1,
+        );
+        const ratio = zoom ?? fit;
+        pic.style.width = Math.max(1, a.width * ratio) + 'px';
+        pic.style.height = Math.max(1, a.height * ratio) + 'px';
+        $('scale').textContent = Math.round(ratio * 100) + '%';
+        $('minus').disabled = ratio <= Math.min(0.05, fit);
+        $('plus').disabled = ratio >= 8;
+        if (zoom === null) stage.scrollTo(0, 0);
+      }
+      new ResizeObserver(resize).observe($('stage'));
+      function magnify(factor) {
+        const a = shown();
+        zoom = Math.min(8, Math.max(0.001, ($('preview').getBoundingClientRect().width / a.width) * factor));
+        resize();
+      }
+
+      async function replace(file) {
+        if ($('replace').disabled) throw new Error('この画像は差し替えできません。');
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const type =
+          bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255
+            ? 'image/jpeg'
+            : [137, 80, 78, 71, 13, 10, 26, 10].every((v, i) => bytes[i] === v)
+              ? 'image/png'
+              : null;
+        if (!type) throw new Error('PNG または JPEG 画像を選択してください。');
+        const img = await prepare({ bytes, type });
+        if (!img.url) throw new Error('画像を読み取れませんでした。');
+        dispose(changes.get(selected));
+        changes.set(selected, img);
+        dirty = true;
+        select(selected);
+        message('画像を差し替えました。GLB を書き出すと保存できます。');
+      }
+      function savePNG() {
+        const a = shown(),
+          name = fileSafe(entries[selected].name) + '.png';
+        if (a.type === 'image/png') return download(a.blob, name);
+        const canvas = document.createElement('canvas');
+        canvas.width = a.width;
+        canvas.height = a.height;
+        canvas.getContext('2d').drawImage($('preview'), 0, 0);
+        canvas.toBlob((blob) => (blob ? download(blob, name) : message('PNG に変換できません。')));
+      }
+      $('raw').onclick = () => {
+        const it = entries[selected];
+        download(it.source.blob, fileSafe(it.name) + '_original.' + (extensions[it.source.type] || 'bin'));
+      };
+      $('png').onclick = () =>
+        run(async () => {
+          await $('preview').decode();
+          savePNG();
+        });
+      $('export').onclick = () =>
+        run(() => {
+          const bytes = GLB.rewrite(model, changes);
+          const check = GLB.parse(bytes);
+          for (const [i, a] of changes) {
+            const saved = GLB.extract(check, i);
+            if (
+              saved.type !== a.type ||
+              saved.bytes.length !== a.bytes.length ||
+              !saved.bytes.every((v, j) => v === a.bytes[j])
+            ) {
+              throw new Error('書き出した画像の検証に失敗しました。');
+            }
+          }
+          download(
+            new Blob([bytes], { type: 'model/gltf-binary' }),
+            fileSafe(model.name.replace(/\.glb$/i, '')) + '_edited.glb',
+          );
+          dirty = false;
+          message('GLB のダウンロードを開始しました。');
+        });
+      $('undo').onclick = () => {
+        dispose(changes.get(selected));
+        changes.delete(selected);
+        dirty = changes.size > 0;
+        select(selected);
+      };
+      $('minus').onclick = () => magnify(1 / 1.4);
+      $('plus').onclick = () => magnify(1.4);
+      $('fit').onclick = () => {
+        zoom = null;
+        resize();
+      };
+      $('original').onclick = () => {
+        compare = true;
+        zoom = null;
+        render();
+      };
+      $('current').onclick = () => {
+        compare = false;
+        zoom = null;
+        render();
+      };
+      $('search').oninput = showList;
+      let backgroundIndex = 0;
+      $('backdrop').onclick = () => {
+        backgroundIndex = (backgroundIndex + 1) % 3;
+        $('stage').style.background = ['', '#252833', '#fff'][backgroundIndex];
+      };
+      $('help').onclick = () => $('guide').showModal();
+      $('close').onclick = () => $('guide').close();
+      $('open').onclick = $('another').onclick = () => $('model').click();
+      $('replace').onclick = () => $('image').click();
+      $('demo').onclick = () => run(async () => loadModel(await sample()));
+      for (const [id, fn] of [
+        ['model', loadModel],
+        ['image', replace],
+      ]) {
+        $(id).onchange = () => {
+          const file = $(id).files[0];
+          $(id).value = '';
+          if (file) run(() => fn(file));
+        };
+      }
+      window.addEventListener('beforeunload', (e) => {
+        if (dirty) {
+          e.preventDefault();
+          e.returnValue = true;
+        }
+      });
+      window.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        if (!e.dataTransfer.types.includes('Files') || $('guide').open) return;
+        $('overlay').hidden = false;
+        $('overlay').textContent = model
+          ? 'GLB を開く / 画像で選択中のテクスチャを差し替え'
+          : 'GLB ファイルをドロップ';
+      });
+      window.addEventListener('dragleave', (e) => {
+        if (!e.relatedTarget) $('overlay').hidden = true;
+      });
+      window.addEventListener('drop', (e) => {
+        e.preventDefault();
+        $('overlay').hidden = true;
+        if ($('guide').open) return;
+        const files = e.dataTransfer.files;
+        if (files.length !== 1) return message('ファイルは 1 つずつドロップしてください。');
+        const file = files[0];
+        run(() => (model && !/\.glb$/i.test(file.name) ? replace(file) : loadModel(file)));
+      });
+    </script>
+  </body>
+</html>
